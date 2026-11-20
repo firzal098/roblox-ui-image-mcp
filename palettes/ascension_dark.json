@@ -1,0 +1,27 @@
+{
+  "name": "ascension_dark",
+  "description": "Ascension dark celestial slate UI design system",
+  "matte_hex": "#FF00FF",
+  "grid_multiple": 8,
+  "default_padding_px": 4,
+  "forbid_text": true,
+  "max_delta_e": 6.0,
+  "tokens": {
+    "bg_app": "#0D0F14",
+    "bg_surface": "#14161C",
+    "bg_card": "#181B24",
+    "bg_elevated": "#1E222D",
+    "border_subtle": "#2A3142",
+    "border_strong": "#3A445C",
+    "primary_accent": "#4B8CFF",
+    "primary_bright": "#60A5FA",
+    "primary_deep": "#182A4A",
+    "celestial_gold": "#FFD700",
+    "gold_deep": "#5C4812",
+    "success": "#10B981",
+    "warning": "#F59E0B",
+    "danger": "#EF4444",
+    "text_primary": "#F2F6FF",
+    "text_secondary": "#A5B2CD"
+  }
+}

@@ -1,0 +1,8 @@
+fastmcp
+pillow
+numpy
+opencv-python
+scipy
+scikit-image
+rembg
+onnxruntime
