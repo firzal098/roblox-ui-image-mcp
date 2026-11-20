@@ -1,0 +1,30 @@
+{
+  "name": "heavenly_temple",
+  "description": "Ascension Heavenly Temple - white marble frosted surfaces, brushed champagne-gold trim, deep charcoal ink",
+  "matte_hex": "#FF00FF",
+  "grid_multiple": 8,
+  "default_padding_px": 4,
+  "forbid_text": true,
+  "max_delta_e": 6.0,
+  "tokens": {
+    "bronze_deep": "#7E7260",
+    "canvas_ivory": "#F5F1E7",
+    "charcoal_deep": "#2B2B2B",
+    "charcoal_muted": "#55524C",
+    "charcoal_slate": "#2D2F35",
+    "danger": "#DC2626",
+    "gold_bright": "#D7BC8C",
+    "gold_bronze": "#A48B61",
+    "gold_deep": "#4E4332",
+    "gold_highlight": "#E5D2AD",
+    "gold_primary": "#C5A059",
+    "locked_stone": "#8E8578",
+    "marble_bright": "#FBF8F0",
+    "marble_frosted": "#EAE3D8",
+    "marble_surface": "#F3EFE4",
+    "marble_vein": "#D0C6B5",
+    "success": "#10B981",
+    "text_inverse": "#FFFFFF",
+    "warning": "#D97706"
+  }
+}
