@@ -148,6 +148,13 @@ def run_all_tests() -> None:
         assert os.path.isfile(pipe_out)
         assert pipe_res["audit"]["passed"] is True
 
+        ext_preset_path = r"c:\Roblox Projects\Ascension-Roblox\.agents\design-system\heavenly_temple.json"
+        if os.path.isfile(ext_preset_path):
+            ht_preset = load_design_system(palettes_dir, ext_preset_path)
+            assert ht_preset["name"] == "heavenly_temple"
+            assert ht_preset["tokens"]["gold_primary"] == "#C5A059"
+            assert ht_preset["tokens"]["charcoal_deep"] == "#2B2B2B"
+
         print("ALL DETERMINISTIC UI IMAGE MCP TESTS PASSED.")
     finally:
         shutil.rmtree(tmp_dir, ignore_errors=True)

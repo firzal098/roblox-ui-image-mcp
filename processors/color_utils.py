@@ -71,7 +71,12 @@ def load_design_system(
     design_system: str = "ascension_dark",
     custom_palette: dict[str, str] | list[str] | None = None,
 ) -> dict[str, Any]:
-    preset_path = os.path.join(palettes_dir, f"{design_system}.json")
+    expanded = os.path.expanduser(design_system)
+    if os.path.isfile(expanded):
+        preset_path = os.path.abspath(expanded)
+    else:
+        preset_path = os.path.join(palettes_dir, f"{design_system}.json")
+
     if os.path.isfile(preset_path):
         with open(preset_path, "r", encoding="utf-8") as f:
             preset = json.load(f)
