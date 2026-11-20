@@ -40,6 +40,22 @@ def border_connected_mask(candidate_mask: np.ndarray) -> np.ndarray:
     return np.isin(labeled, list(border_labels))
 
 
+def compute_chroma_spill(rgb: np.ndarray, matte_rgb: tuple[int, int, int]) -> tuple[np.ndarray | None, float]:
+    prim = [idx for idx in range(3) if matte_rgb[idx] >= 180]
+    sec = [idx for idx in range(3) if matte_rgb[idx] <= 80]
+    if not prim or not sec:
+        return None, 0.0
+
+    matte_arr = np.array(matte_rgb, dtype=np.float32)
+    matte_ref = float(np.min(matte_arr[prim]) - np.max(matte_arr[sec]))
+    if matte_ref <= 40.0:
+        return None, 0.0
+
+    rgb_f = rgb.astype(np.float32)
+    spill = np.min(rgb_f[:, :, prim], axis=2) - np.max(rgb_f[:, :, sec], axis=2)
+    return spill, matte_ref
+
+
 def remove_chroma_matte(
     rgba: np.ndarray,
     matte_rgb: tuple[int, int, int],
@@ -56,6 +72,7 @@ def remove_chroma_matte(
     matte_lab = rgb_uint8_to_lab(matte_arr)[0, 0]
 
     delta_e = np.linalg.norm(img_lab - matte_lab[None, None, :], axis=2)
+    spill_map, matte_ref = compute_chroma_spill(rgb, matte_rgb)
 
     raw_bg = delta_e <= tolerance_delta_e
     bg_mask = border_connected_mask(raw_bg)
@@ -73,8 +90,24 @@ def remove_chroma_matte(
         k_size = defringe_px * 2 + 1
         kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (k_size, k_size))
         near_bg = cv2.dilate(bg_mask.astype(np.uint8), kernel, iterations=1).astype(bool)
-        fringe_zone = near_bg & (~bg_mask) & (delta_e < (tolerance_delta_e + ramp_delta_e * 2.2))
-        clean_interior = (~bg_mask) & (~fringe_zone) & (alpha >= 220)
+
+        if spill_map is not None:
+            edge_spill = near_bg & (~bg_mask) & (spill_map > 8.0)
+            if np.any(edge_spill):
+                spill_alpha = np.clip(
+                    1.0 - (spill_map - 8.0) / max(80.0, matte_ref * 0.55), 0.0, 1.0
+                ) * 255.0
+                alpha[edge_spill] = np.minimum(alpha[edge_spill], spill_alpha[edge_spill])
+
+            fringe_zone = near_bg & (~bg_mask) & (
+                (delta_e < (tolerance_delta_e + ramp_delta_e * 2.2)) | (spill_map > 8.0)
+            )
+            clean_interior = (~bg_mask) & (~fringe_zone) & (spill_map <= 8.0) & (alpha >= 220)
+            if not np.any(clean_interior):
+                clean_interior = (~bg_mask) & (~fringe_zone) & (alpha >= 220)
+        else:
+            fringe_zone = near_bg & (~bg_mask) & (delta_e < (tolerance_delta_e + ramp_delta_e * 2.2))
+            clean_interior = (~bg_mask) & (~fringe_zone) & (alpha >= 220)
 
         if np.any(clean_interior) and np.any(fringe_zone):
             _, indices = ndimage.distance_transform_edt(~clean_interior, return_indices=True)
