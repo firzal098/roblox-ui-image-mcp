@@ -8,6 +8,7 @@ from .color_utils import (
     save_design_system,
     pick_optimal_matte,
 )
+from .alpha_bleed import bleed_alpha, bleed_alpha_array
 from .background import remove_background
 from .palette import enforce_palette
 from .geometry import crop_and_normalize

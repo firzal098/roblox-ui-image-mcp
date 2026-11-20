@@ -3,6 +3,7 @@ import os
 from typing import Any
 import numpy as np
 from PIL import Image, ImageDraw
+from .alpha_bleed import bleed_alpha_array
 from .color_utils import hex_to_rgb, rgb_to_hex, rgb_uint8_to_lab
 
 
@@ -206,6 +207,7 @@ def prepare_nine_slice(
         x1 = w - right
         y1 = h - bottom
 
+    rgba, _ = bleed_alpha_array(rgba)
     os.makedirs(os.path.dirname(os.path.abspath(output_path)), exist_ok=True)
     out_pil = Image.fromarray(rgba, mode="RGBA")
     out_pil.save(output_path, format="PNG")

@@ -3,6 +3,7 @@ from typing import Any
 import cv2
 import numpy as np
 from PIL import Image
+from .alpha_bleed import bleed_alpha_array
 
 
 def sort_boxes_reading_order(boxes: list[tuple[int, int, int, int]]) -> list[tuple[int, int, int, int]]:
@@ -108,6 +109,7 @@ def extract_sprites(
             canvas = np.zeros((ch, cw, 4), dtype=np.uint8)
             canvas[padding_px:padding_px + bh, padding_px:padding_px + bw, :] = crop
 
+        canvas, _ = bleed_alpha_array(canvas)
         out_file = os.path.join(output_dir, f"{name_prefix}_{idx:02d}.png")
         Image.fromarray(canvas, mode="RGBA").save(out_file, format="PNG")
         extracted.append({

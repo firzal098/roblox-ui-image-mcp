@@ -4,6 +4,7 @@ import cv2
 import numpy as np
 from PIL import Image
 from scipy import ndimage
+from .alpha_bleed import bleed_alpha_array
 from .color_utils import hex_to_rgb, rgb_to_hex, rgb_uint8_to_lab
 
 
@@ -83,7 +84,7 @@ def remove_chroma_matte(
 
     out[:, :, :3] = rgb
     out[:, :, 3] = np.clip(np.round(alpha), 0, 255).astype(np.uint8)
-    out[out[:, :, 3] == 0, :3] = 0
+    out, _ = bleed_alpha_array(out)
     return out
 
 
@@ -156,7 +157,7 @@ def remove_background(
             result_rgba[pinholes, :3] = rgba[pinholes, :3]
             result_rgba[pinholes, 3] = 255
 
-    result_rgba[result_rgba[:, :, 3] == 0, :3] = 0
+    result_rgba, _ = bleed_alpha_array(result_rgba)
     os.makedirs(os.path.dirname(os.path.abspath(output_path)), exist_ok=True)
     Image.fromarray(result_rgba, mode="RGBA").save(output_path, format="PNG")
 

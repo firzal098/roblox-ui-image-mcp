@@ -11,6 +11,7 @@ sys.path.insert(0, ROOT_DIR)
 
 from processors import (
     audit_asset,
+    bleed_alpha,
     crop_and_normalize,
     enforce_palette,
     extract_sprites,
@@ -154,6 +155,23 @@ def run_all_tests() -> None:
             assert ht_preset["name"] == "heavenly_temple"
             assert ht_preset["tokens"]["gold_primary"] == "#C5A059"
             assert ht_preset["tokens"]["charcoal_deep"] == "#2B2B2B"
+
+        unbled_path = os.path.join(tmp_dir, "unbled_box.png")
+        unbled_canvas = np.zeros((48, 48, 4), dtype=np.uint8)
+        unbled_canvas[12:36, 12:36] = [242, 246, 255, 255]
+        Image.fromarray(unbled_canvas, mode="RGBA").save(unbled_path, format="PNG")
+        audit_unbled = audit_asset(unbled_path, tokens, forbid_text=False, grid_multiple=8)
+        assert audit_unbled["alpha_bleed_audit"]["alpha_bleed_ok"] is False
+        assert audit_unbled["passed"] is False
+
+        bled_path = os.path.join(tmp_dir, "bled_box.png")
+        bleed_alpha(unbled_path, bled_path)
+        bled_arr = np.array(Image.open(bled_path).convert("RGBA"))
+        assert bled_arr[0, 0, 3] == 0
+        assert tuple(bled_arr[0, 0, :3].tolist()) == (242, 246, 255), "Alpha=0 void must hold nearest edge color"
+        audit_bled = audit_asset(bled_path, tokens, forbid_text=False, grid_multiple=8)
+        assert audit_bled["alpha_bleed_audit"]["alpha_bleed_ok"] is True
+        assert audit_bled["passed"] is True
 
         print("ALL DETERMINISTIC UI IMAGE MCP TESTS PASSED.")
     finally:

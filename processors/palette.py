@@ -4,6 +4,7 @@ import cv2
 import numpy as np
 from PIL import Image
 from scipy.spatial import cKDTree
+from .alpha_bleed import bleed_alpha_array
 from .color_utils import hex_to_rgb, lab_to_rgb_uint8, rgb_uint8_to_lab
 
 
@@ -134,7 +135,7 @@ def enforce_palette(
     result_rgb = np.zeros_like(rgb)
     result_rgb[visible_mask] = out_vis_rgb
     result_rgba = np.dstack([result_rgb, alpha])
-    result_rgba[alpha == 0, :3] = 0
+    result_rgba, _ = bleed_alpha_array(result_rgba, source_alpha_threshold=17)
 
     after_labs = rgb_uint8_to_lab(result_rgb)[visible_mask]
     effective_max_de = max(max_delta_e, ramp_lightness_span + 1.5) if mode == "soft_ramp_lock" else max_delta_e

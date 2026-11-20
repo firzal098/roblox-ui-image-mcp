@@ -3,6 +3,7 @@ from typing import Any, Optional
 from fastmcp import FastMCP
 from processors import (
     audit_asset,
+    bleed_alpha,
     crop_and_normalize,
     enforce_palette,
     extract_sprites,
@@ -27,7 +28,8 @@ mcp = FastMCP(
         "Use ui_crop_and_normalize to trim alpha bounds, enforce bilateral symmetry, add UV bleed padding, and snap dimensions to an 8-pt grid. "
         "Use ui_prepare_nine_slice to detect 9-slice border margins, normalize oversized 1K borders down to max_corner_inset_px, flatten/compact stretchable centers, and compute Roblox SliceCenter Rect.new(...) + recommended_uipadding safe insets. "
         "Use ui_extract_sprites to slice a grid sprite sheet into ordered individual icon PNGs. "
-        "Use ui_audit_asset to verify palette compliance, alpha halo purity, grid alignment, canvas edge-clipping, and no-text rules. "
+        "Use ui_alpha_bleed to perform PixelFix edge color bleeding into transparent pixels to prevent black outlines in Roblox. "
+        "Use ui_audit_asset to verify palette compliance, alpha halo purity, alpha-bleed health, grid alignment, canvas edge-clipping, and no-text rules. "
         "Use ui_pipeline_process to run the full deterministic pipeline in a single call."
     ),
 )
@@ -216,8 +218,26 @@ def ui_extract_sprites(
 
 @mcp.tool(
     description=(
+        "Perform PixelFix-style alpha bleeding: propagate nearest clean foreground RGB into transparent and low-alpha fringe pixels "
+        "(without altering Alpha) to eliminate dark/black bilinear-filtering outlines when uploaded to Roblox."
+    )
+)
+def ui_alpha_bleed(
+    input_path: str,
+    output_path: Optional[str] = None,
+    source_alpha_threshold: int = 24,
+) -> dict[str, Any]:
+    return bleed_alpha(
+        input_path=input_path,
+        output_path=output_path,
+        source_alpha_threshold=source_alpha_threshold,
+    )
+
+
+@mcp.tool(
+    description=(
         "Audit a processed UI asset against hard Design System constraints: CIELAB palette Delta-E compliance %, "
-        "low-alpha halo noise, 8-pt grid alignment, outer 0px canvas edge-touch clipping, and interior high-frequency stroke clustering (flags hallucinated baked-in text when forbid_text=True)."
+        "low-alpha halo noise, alpha-bleed edge purity, 8-pt grid alignment, outer 0px canvas edge-touch clipping, and interior high-frequency stroke clustering (flags hallucinated baked-in text when forbid_text=True)."
     )
 )
 def ui_audit_asset(

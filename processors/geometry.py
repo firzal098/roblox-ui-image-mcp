@@ -3,6 +3,7 @@ import os
 from typing import Any
 import numpy as np
 from PIL import Image
+from .alpha_bleed import bleed_alpha_array
 
 
 def apply_symmetry(rgba: np.ndarray, mode: str) -> np.ndarray:
@@ -65,6 +66,7 @@ def crop_and_normalize(
         cropped = rgba
 
     cropped = apply_symmetry(cropped, enforce_symmetry)
+    cropped, _ = bleed_alpha_array(cropped)
     crop_h, crop_w, _ = cropped.shape
 
     if target_size and len(target_size) == 2:
@@ -97,6 +99,7 @@ def crop_and_normalize(
         canvas[off_y:off_y + crop_h, off_x:off_x + crop_w, :] = cropped
         canvas = apply_symmetry(canvas, enforce_symmetry)
 
+    canvas, _ = bleed_alpha_array(canvas)
     os.makedirs(os.path.dirname(os.path.abspath(output_path)), exist_ok=True)
     Image.fromarray(canvas, mode="RGBA").save(output_path, format="PNG")
 

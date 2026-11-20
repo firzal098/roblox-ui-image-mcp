@@ -3,6 +3,7 @@ from typing import Any
 import cv2
 import numpy as np
 from PIL import Image
+from scipy import ndimage
 from scipy.spatial import cKDTree
 from .color_utils import hex_to_rgb, rgb_uint8_to_lab
 
@@ -80,6 +81,29 @@ def detect_interior_text_clutter(rgba: np.ndarray) -> dict[str, Any]:
     }
 
 
+def detect_unbled_transparent_edges(rgba: np.ndarray) -> dict[str, Any]:
+    alpha = rgba[:, :, 3]
+    rgb_max = rgba[:, :, :3].max(axis=2)
+    opaque = alpha >= 200
+    if not np.any(opaque):
+        return {"alpha_bleed_ok": True, "unbled_edge_ratio": 0.0, "unbled_pixel_count": 0}
+
+    struct = np.ones((3, 3), dtype=bool)
+    bright_opaque = opaque & (rgb_max >= 48)
+    bright_edge_halo = ndimage.binary_dilation(bright_opaque, structure=struct) & (alpha < 24)
+    total_checked = int(np.sum(bright_edge_halo))
+    if total_checked < 12:
+        return {"alpha_bleed_ok": True, "unbled_edge_ratio": 0.0, "unbled_pixel_count": 0}
+
+    unbled_pixels = int(np.sum(bright_edge_halo & (rgb_max <= 8)))
+    ratio = unbled_pixels / float(total_checked)
+    return {
+        "alpha_bleed_ok": ratio <= 0.15,
+        "unbled_edge_ratio": round(ratio, 4),
+        "unbled_pixel_count": unbled_pixels,
+    }
+
+
 def audit_asset(
     input_path: str,
     tokens: dict[str, str],
@@ -128,6 +152,7 @@ def audit_asset(
         "clipped_sides": [],
         "side_ratios": {},
     }
+    bleed_check = detect_unbled_transparent_edges(rgba)
 
     violations = []
     score = 100
@@ -160,6 +185,12 @@ def audit_asset(
             f"Asset silhouette touches or is clipped against the outer 0px canvas border on sides: [{sides_str}]."
         )
 
+    if not bleed_check["alpha_bleed_ok"]:
+        score -= 15
+        violations.append(
+            f"Transparent edge pixels contain unbled RGB=(0,0,0) ({bleed_check['unbled_edge_ratio'] * 100:.1f}% of bright borders); run ui_alpha_bleed to prevent Roblox black outline halos."
+        )
+
     score = max(0, score)
     passed = (len(violations) == 0) and (score >= 85)
 
@@ -173,6 +204,7 @@ def audit_asset(
         "mean_delta_e": round(mean_de, 3),
         "p99_delta_e": round(p99_de, 3),
         "halo_noise_pct": round(halo_pct, 3),
+        "alpha_bleed_audit": bleed_check,
         "text_audit": text_check,
         "edge_clipping_audit": edge_check,
         "violations": violations,
